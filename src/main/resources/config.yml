@@ -1,11 +1,17 @@
-# quantized: use the lower bound of each vanilla ping range
-# randomized: sample uniformly within the range for each update
-# constant: use constant-value regardless of the measured latency
-# An unrecognized mode falls back to constant.
+# Latency mode
+#   quantized   - Use the lower bound of the vanilla ping range.
+#   randomized  - Sample uniformly within the range on each update.
+#   constant    - Use constant-value for every filtered entry.
+# Default = randomized
 mode: randomized
 
-# Signed 32-bit integer in milliseconds. Use -1 for unknown latency.
+# Fixed latency in milliseconds (constant mode only)
+#   Use a signed 32-bit integer. Set to -1 for unknown latency.
+# Default = 50
 constant-value: 50
 
-# Keep each player's own latency unchanged in any mode. Use unquoted true or false.
+# Player's own ping (all modes)
+#   true   - Send each player their own exact latency.
+#   false  - Apply the selected mode to every entry.
+# Default = true
 show-exact-self: true

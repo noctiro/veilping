@@ -1,88 +1,29 @@
 # VeilPing
 
-A lightweight Bukkit plugin that limits latency disclosure in the Minecraft player list while preserving vanilla ping bars by default.
+VeilPing is a lightweight Bukkit plugin that mitigates latency-based geolocation risks by masking exact ping values while preserving vanilla ping bars by default.
 
 ## Motivation
 
-The vanilla Minecraft player list displays five signal levels and an unknown state. The server sends each player's numerical latency, so modified clients can track changes even when the bar count stays constant. This creates a potential **geographic privacy side channel**.
+Minecraft's player list shows four bars for both 187 ms and 236 ms. A modified client can distinguish the two because the server sends each player's latency in milliseconds.
 
-**Delay-based IP geolocation** uses network delays between a host and reference points at known locations to estimate the host's geographic position. [Gueye et al.][geolocation] describe how to turn delay measurements into geographic distance constraints. [Trammell and Kühlewind][latency-privacy] examine what periodic round-trip time measurements can reveal about a remote host.
+**Delay-based IP geolocation** uses network delays to estimate a host's location. [Gueye et al.][geolocation] derive distance constraints from measurements at known locations and combine them to narrow down the possible region. [Trammell and Kühlewind][latency-privacy] examine the privacy implications of repeated round-trip time measurements and show how the choice of measurement sites affects accuracy.
 
-An observer who recognizes the same player across servers can correlate measurements from different locations. This may reveal the player's approximate location even when their IP address is hidden from other players.
+Minecraft's application-layer latency estimates present a potential **geographic privacy side channel**. An observer who recognizes a player across servers at known locations could compare those estimates to infer the player's approximate region without knowing their IP address.
 
-Accuracy depends on network topology, routing, measurement quality, and server locations. Minecraft's application-layer latency measurements can differ from raw network round-trip times. Neither study quantifies geolocation accuracy in Minecraft.
-
-VeilPing applies [**data minimization**][minimization] by disclosing only the original signal level or replacing latency with a constant value independent of the actual measurement.
-
-## How it works
-
-VeilPing uses PacketEvents to rewrite latency values in outgoing player list packets. The server's measurements remain unchanged.
-
-### Latency mapping
-
-The `quantized` and `randomized` modes preserve the original signal level.
-
-| Actual latency (ms) | Vanilla bars | `quantized` (ms) | `randomized` (ms) |
-|---|---:|---:|---:|
-| Negative (unknown) | Unknown | -1 | -1 |
-| 0–149 | 5 | 0 | 0–149 |
-| 150–299 | 4 | 150 | 150–299 |
-| 300–599 | 3 | 300 | 300–599 |
-| 600–999 | 2 | 600 | 600–999 |
-| 1000 or more | 1 | 1000 | 1000–1999 |
-
-The highest latency range is unbounded. The 1999 ms ceiling applies only to `randomized` output.
-
-For a filtered entry, let $x$ be the original latency, $B(x)$ the vanilla signal level (including the unknown state), and $Y(x)$ the value sent to the client. For the two modes above,
-
-$$
-B(Y(x)) = B(x)
-$$
-
-Within either mode, inputs in the same range produce identical output distributions.
-
-$$
-B(x_1) = B(x_2) \implies \forall y,\quad \Pr[Y(x_1) = y] = \Pr[Y(x_2) = y]
-$$
-
-In `constant` mode, $Y(x) = c$ for every filtered entry, including unknown latency. The configured value $c$ alone determines the displayed signal level.
-
-### Repeated observations
-
-For a constant measurement perturbed by independent and identically distributed (i.i.d.) zero-mean noise with finite variance, the sample mean converges to the original value by the law of large numbers.
-
-While latency stays within a known range, the average in `randomized` mode converges to the **midpoint of the sampling interval**. In `quantized` mode, every observation yields the lower bound. Both disclose the same range. In `constant` mode, even transitions between ranges leave the field unchanged.
-
-## Privacy model
-
-Assume other players can inspect every packet they receive. VeilPing protects only the latency field in outgoing player list packets.
-
-### Limitations
-
-- In `quantized` and `randomized` modes, players can observe signal levels and when they change.
-- Commands, placeholders, scoreboards, and other plugins may expose exact latency.
-- Server operators retain access to the original measurements.
-- Network intermediaries and other observers can still measure packet timing.
-
-[RFC 9065][rfc9065] describes how combining transport metadata across sources can reveal private information. VeilPing does not guarantee anonymity or prevent all forms of geographic inference.
-
-## Features
-
-VeilPing uses no scheduled tasks, per-player caches, or additional packets.
-
-Expected filtering time is $O(1)$ per entry and $O(n)$ per packet with $n$ entries. The filter uses $O(1)$ persistent storage. These bounds exclude packet decoding, encoding, and network I/O.
+VeilPing applies [**data minimization**][minimization] by disclosing only the signal level needed to draw the bars. Servers can also use a constant value to hide the original signal level.
 
 ## Requirements
 
 - A Bukkit-compatible server running Minecraft 1.8.8 or later.
-- [PacketEvents](https://modrinth.com/plugin/packetevents) 2.x for Spigot, with a build that supports your Minecraft version.
+- PacketEvents 2.x for Spigot with support for your Minecraft version.
 - A Java runtime supported by both the server and PacketEvents.
 
 ## Installation
 
 1. Install [PacketEvents](https://modrinth.com/plugin/packetevents).
-2. Place the VeilPing JAR in the `plugins` directory.
-3. Restart the server.
+2. Place the VeilPing JAR in the server's `plugins` directory.
+3. Disable any other feature that rewrites player list latency, such as [TAB's `ping-spoof`](https://github.com/NEZNAMY/TAB/wiki/Feature-guide%3A-Ping-Spoof).
+4. Restart the server.
 
 No client-side modifications are required.
 
@@ -96,34 +37,85 @@ constant-value: 50
 show-exact-self: true
 ```
 
-| Mode | Replacement rule | Example for 187 ms |
+| Mode | Value sent for each filtered entry | Example for 187 ms |
 |---|---|---:|
-| `quantized` | Lower bound of the vanilla range | 150 ms |
-| `randomized` | Fresh uniform sample from the range for each update | 236 ms (one possible value) |
+| `quantized` | Lower bound of the vanilla range, or `-1` for unknown latency | 150 ms |
+| `randomized` | Uniform draw from the [sampling interval](#latency-mapping) on each update | 236 ms (one possible value) |
 | `constant` | The configured `constant-value` | 50 ms |
 
-- **`constant-value`** sets the latency in milliseconds for `constant` mode. It accepts a signed 32-bit integer, such as `0`, `100`, or `-1` for unknown latency.
-- **`show-exact-self`** applies to all three modes. When enabled, players receive their own exact latency if both UUIDs are present and match. Set it to `false` to filter all entries.
+- **`constant-value`** sets the latency in `constant` mode. It accepts a signed 32-bit integer in milliseconds, such as `0`, `100`, or `-1` for unknown latency.
+- **`show-exact-self`** applies to all three modes. When enabled, players receive their own exact latency if both UUIDs are present and match. Set it to `false` to filter every entry.
 
-Restart the server after editing the file. Missing settings use the defaults above. VeilPing logs a warning for invalid settings and applies these fallbacks.
+Restart the server after editing the file.
 
-| Invalid setting | Fallback |
-|---|---|
-| Unrecognized `mode` | `constant`, using `constant-value` to hide the original signal level |
-| Invalid `constant-value` in constant mode | `50` ms |
-| Non-boolean `show-exact-self`, such as `"false"` | `false` |
+## How it works
 
-If VeilPing cannot read or parse the file, it logs an error and uses `mode: constant`, `constant-value: 50`, and `show-exact-self: false`.
+VeilPing uses PacketEvents to rewrite the latency field in outgoing player list packets. It sends no extra packets, schedules no tasks, and keeps no per-player cache.
+
+Mapping $n$ entries takes $O(n)$ expected time, or $O(1)$ per entry. The filter uses $O(1)$ persistent storage.
+
+### Latency mapping
+
+Minecraft groups latency into five signal levels and an unknown state.
+
+| Actual latency (ms) | Vanilla bars | `quantized` (ms) | `randomized` (ms) |
+|---|---:|---:|---:|
+| Negative (unknown) | Unknown | -1 | -1 |
+| 0–149 | 5 | 0 | 0–149 |
+| 150–299 | 4 | 150 | 150–299 |
+| 300–599 | 3 | 300 | 300–599 |
+| 600–999 | 2 | 600 | 600–999 |
+| 1000 or more | 1 | 1000 | 1000–1999 |
+
+The one-bar range is unbounded. The 1999 ms ceiling applies only to `randomized` output.
+
+## Privacy model
+
+Assume other players can inspect every packet they receive. For a filtered entry, let $x$ be the measured latency, $B(x)$ the vanilla signal level (including the unknown state), and $Y(x)$ the transmitted value.
+
+For each level $b$, let $S_b$ be the set of integers shown in the `randomized` column for that level. For unknown latency, this set contains only $-1$. The `quantized` mode returns $\min S_{B(x)}$, while `randomized` draws uniformly from $S_{B(x)}$.
+
+Every value in $S_{B(x)}$ produces the same signal level as $x$. Both modes therefore satisfy
+
+$$
+B(Y(x)) = B(x).
+$$
+
+Within either mode, the output distribution depends on $x$ only through $B(x)$.
+
+$$
+B(x_1) = B(x_2) \implies \forall y,\quad \Pr[Y(x_1) = y] = \Pr[Y(x_2) = y].
+$$
+
+In `constant` mode, $Y(x) = c$ for every input, including unknown latency. The configured value $c$ alone determines the displayed signal level.
+
+### Repeated observations
+
+Suppose a server reports $x + \varepsilon_i$ for a fixed latency $x$, where the noise terms are independent and identically distributed with zero mean and finite variance. By the strong law of large numbers, the sample mean converges almost surely to $x$.
+
+In `randomized` mode, let the signal level $b$ stay fixed and model successive outputs $Y_i$ as independent uniform draws from $S_b$. With $L = \min S_b$ and $U = \max S_b$, the same law gives
+
+$$
+\frac{1}{n}\sum_{i=1}^{n} Y_i \xrightarrow{\text{a.s.}} \frac{L+U}{2}.
+$$
+
+For example, whether the measured latency stays at 187 ms or varies within 150–299 ms, the average in `randomized` mode converges to **224.5 ms**. For the same inputs, `quantized` always sends **150 ms**.
+
+### Limitations
+
+- Both `quantized` and `randomized` reveal the signal level at each update, including changes between ranges.
+- Server operators retain the original measurements. Commands, placeholders, scoreboards, and other plugins may expose them.
+- VeilPing changes only the player list latency field. Network observers can still analyze packet timing, as discussed in [RFC 9065][rfc9065].
 
 ## Building
 
-Build with JDK 21. VeilPing compiles against the Spigot 1.8.8 API and PacketEvents 2.12.0.
+Run the Gradle wrapper with JDK 21.
 
 ```sh
 ./gradlew build
 ```
 
-On Windows, run `gradlew.bat build`. The plugin JAR is written to `build/libs/` and targets Java 8 bytecode.
+On Windows, run `gradlew.bat build`. The build compiles against the Spigot 1.8.8 API and PacketEvents 2.12.0, targets Java 8 bytecode, and writes the plugin JAR to `build/libs/`.
 
 ## References
 
