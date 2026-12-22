@@ -1,6 +1,6 @@
 # VeilPing
 
-VeilPing is a lightweight Bukkit plugin that mitigates latency-based geolocation risks by masking exact ping values while preserving vanilla ping bars by default.
+VeilPing masks exact ping values in Minecraft's player list to reduce the risk of latency-based geolocation attacks.
 
 ## Motivation
 
@@ -14,27 +14,34 @@ VeilPing applies [**data minimization**][minimization] by disclosing only the si
 
 ## Requirements
 
-- A Bukkit-compatible server running Minecraft 1.8.8 or later, including Spigot, Paper, Purpur, and Folia.
-- PacketEvents 2.x for Spigot with support for your Minecraft version.
-- A Java runtime supported by both the server and PacketEvents.
+The same VeilPing JAR works on all supported platforms. Use the latest [PacketEvents 2.x release](https://modrinth.com/plugin/packetevents/versions) compatible with your platform and Minecraft version.
+
+| Platform | PacketEvents build | Install directory | Configuration directory |
+|---|---|---|---|
+| Bukkit 1.8.8+, Spigot, Paper, Purpur, Folia | Spigot | `plugins/` | `plugins/VeilPing/` |
+| Fabric dedicated server (Minecraft 1.21+, Loader 0.15.11+) | Fabric 2.9.0+ | `mods/` | `config/veilping/` |
+| [Sponge](https://docs.spongepowered.org/stable/en/server/quickstart.html) (Minecraft 1.21+, SpongeAPI 12+) | Sponge 2.9.0+ | `plugins/` | `config/veilping/` |
+| BungeeCord, Waterfall | BungeeCord | `plugins/` | `plugins/VeilPing/` |
+| Velocity | Velocity | `plugins/` | `plugins/veilping/` |
 
 ## Installation
 
-1. Install [PacketEvents](https://modrinth.com/plugin/packetevents).
-2. Place the VeilPing JAR in the server's `plugins` directory.
-3. Disable any other feature that rewrites player list latency, such as [TAB's `ping-spoof`](https://github.com/NEZNAMY/TAB/wiki/Feature-guide%3A-Ping-Spoof).
-4. Restart the server.
+On a proxy network, install VeilPing only on public-facing proxies. Direct connections to backend servers bypass the filter.
+
+1. Copy the VeilPing and PacketEvents JARs to your platform's install directory.
+2. Disable other features that change ping values in the player list, such as [TAB's `ping-spoof`](https://github.com/NEZNAMY/TAB/wiki/Feature-guide%3A-Ping-Spoof).
+3. Restart the server or proxy.
 
 No client-side modifications are required.
 
 ## Configuration
 
-On first start, VeilPing creates `plugins/VeilPing/config.yml` with these defaults.
+On first start, VeilPing creates `config.properties` with these defaults.
 
-```yaml
-mode: randomized
-constant-value: 50
-show-exact-self: true
+```properties
+mode=randomized
+constant-value=50
+show-exact-self=true
 ```
 
 | Mode | Value sent for each filtered entry | Example for 187 ms |
@@ -46,7 +53,7 @@ show-exact-self: true
 - **`constant-value`** sets the latency in `constant` mode. It accepts a signed 32-bit integer in milliseconds, such as `0`, `100`, or `-1` for unknown latency.
 - **`show-exact-self`** applies to all three modes. When enabled, players receive their own exact latency if both UUIDs are present and match. Set it to `false` to filter every entry.
 
-Restart the server after editing the file.
+Configuration changes take effect the next time the server or proxy starts.
 
 ## How it works
 
@@ -115,7 +122,7 @@ Run the Gradle wrapper with JDK 21.
 ./gradlew build
 ```
 
-On Windows, run `gradlew.bat build`. The build compiles against the Spigot 1.8.8 API and PacketEvents 2.12.0, targets Java 8 bytecode, and writes the plugin JAR to `build/libs/`.
+On Windows, run `gradlew.bat build`. The build produces a single JAR in `build/libs/` targeting Java 8 bytecode for all supported platforms.
 
 ## References
 

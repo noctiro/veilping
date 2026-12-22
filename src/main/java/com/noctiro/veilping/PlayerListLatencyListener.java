@@ -16,13 +16,13 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPl
 
 import java.util.UUID;
 
-final class LatencyFilter extends PacketListenerAbstract {
+final class PlayerListLatencyListener extends PacketListenerAbstract {
     private static final WrapperPlayServerPlayerInfo.Action[] LEGACY_ACTIONS =
             WrapperPlayServerPlayerInfo.Action.values();
 
     private final LatencyPolicy policy;
 
-    LatencyFilter(LatencyPolicy policy) {
+    PlayerListLatencyListener(LatencyPolicy policy) {
         super(PacketListenerPriority.HIGHEST);
         this.policy = policy;
     }
@@ -34,22 +34,22 @@ final class LatencyFilter extends PacketListenerAbstract {
         if (!modern && type != PacketType.Play.Server.PLAYER_INFO) return;
         if (event.isCancelled()) return;
 
-        PacketWrapper<?> previous = event.getLastUsedWrapper();
+        PacketWrapper<?> previousWrapper = event.getLastUsedWrapper();
         // An earlier listener may have changed the actions without rewriting the buffer yet.
-        if (previous == null && !mayCarryLatency(event.getByteBuf(), modern)) return;
+        if (previousWrapper == null && !mayCarryLatency(event.getByteBuf(), modern)) return;
 
-        UUID viewer = profileId(event.getUser().getProfile());
+        UUID viewerId = profileId(event.getUser().getProfile());
         boolean changed;
         if (modern) {
-            changed = filterModern(viewer, new WrapperPlayServerPlayerInfoUpdate(event));
+            changed = filterModern(viewerId, new WrapperPlayServerPlayerInfoUpdate(event));
         } else {
-            changed = filterLegacy(viewer, new WrapperPlayServerPlayerInfo(event));
+            changed = filterLegacy(viewerId, new WrapperPlayServerPlayerInfo(event));
         }
         if (changed) {
             event.markForReEncode(true);
         } else {
             // Constructing a wrapper replaces the one PacketEvents would encode.
-            event.setLastUsedWrapper(previous);
+            event.setLastUsedWrapper(previousWrapper);
         }
     }
 
@@ -65,10 +65,10 @@ final class LatencyFilter extends PacketListenerAbstract {
         }
 
         // Legacy actions are VarInts. Leave unknown or multi-byte IDs to PacketEvents.
-        return first >= LEGACY_ACTIONS.length || legacyHasLatency(LEGACY_ACTIONS[first]);
+        return first >= LEGACY_ACTIONS.length || legacyActionHasLatency(LEGACY_ACTIONS[first]);
     }
 
-    private static boolean legacyHasLatency(WrapperPlayServerPlayerInfo.Action action) {
+    private static boolean legacyActionHasLatency(WrapperPlayServerPlayerInfo.Action action) {
         return action == WrapperPlayServerPlayerInfo.Action.ADD_PLAYER
                 || action == WrapperPlayServerPlayerInfo.Action.UPDATE_LATENCY;
     }
@@ -77,13 +77,13 @@ final class LatencyFilter extends PacketListenerAbstract {
         return profile == null ? null : profile.getUUID();
     }
 
-    private boolean filterModern(UUID viewer, WrapperPlayServerPlayerInfoUpdate packet) {
+    private boolean filterModern(UUID viewerId, WrapperPlayServerPlayerInfoUpdate packet) {
         if (!packet.getActions().contains(Action.UPDATE_LATENCY)) return false;
 
         boolean changed = false;
         for (WrapperPlayServerPlayerInfoUpdate.PlayerInfo row : packet.getEntries()) {
             int original = row.getLatency();
-            int visible = policy.visibleLatency(viewer, profileId(row.getGameProfile()), original);
+            int visible = policy.visibleLatency(viewerId, profileId(row.getGameProfile()), original);
             if (visible != original) {
                 row.setLatency(visible);
                 changed = true;
@@ -92,13 +92,13 @@ final class LatencyFilter extends PacketListenerAbstract {
         return changed;
     }
 
-    private boolean filterLegacy(UUID viewer, WrapperPlayServerPlayerInfo packet) {
-        if (!legacyHasLatency(packet.getAction())) return false;
+    private boolean filterLegacy(UUID viewerId, WrapperPlayServerPlayerInfo packet) {
+        if (!legacyActionHasLatency(packet.getAction())) return false;
 
         boolean changed = false;
         for (WrapperPlayServerPlayerInfo.PlayerData row : packet.getPlayerDataList()) {
             int original = row.getPing();
-            int visible = policy.visibleLatency(viewer, profileId(row.getUserProfile()), original);
+            int visible = policy.visibleLatency(viewerId, profileId(row.getUserProfile()), original);
             if (visible != original) {
                 row.setPing(visible);
                 changed = true;

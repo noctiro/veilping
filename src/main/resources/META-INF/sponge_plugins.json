@@ -1,0 +1,23 @@
+{
+  "loader": {
+    "name": "java_plain",
+    "version": "2.5.1-SNAPSHOT"
+  },
+  "license": "GPL-3.0-or-later",
+  "plugins": [
+    {
+      "id": "veilping",
+      "name": "VeilPing",
+      "version": "${version}",
+      "contributors": [
+        { "name": "${author}", "description": "Author" }
+      ],
+      "description": "${description}",
+      "entrypoint": "com.noctiro.veilping.platform.SpongeEntrypoint",
+      "dependencies": [
+        { "id": "spongeapi", "version": "[12.0.0-SNAPSHOT,)", "load-order": "after", "optional": false },
+        { "id": "packetevents", "version": "[2.9.0,3.0.0)", "load-order": "after", "optional": false }
+      ]
+    }
+  ]
+}

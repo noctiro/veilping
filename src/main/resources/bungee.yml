@@ -1,0 +1,8 @@
+name: VeilPing
+version: "${version}"
+author: "${author}"
+description: "${description}"
+
+main: com.noctiro.veilping.platform.BungeeCordEntrypoint
+
+depends: [packetevents]

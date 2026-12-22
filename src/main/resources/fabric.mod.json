@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "veilping",
+  "name": "VeilPing",
+  "version": "${version}",
+  "authors": ["${author}"],
+  "description": "${description}",
+  "license": "GPL-3.0-or-later",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["com.noctiro.veilping.platform.FabricEntrypoint"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": ">=1.21",
+    "java": ">=21",
+    "packetevents": ">=2.9.0 <3"
+  }
+}

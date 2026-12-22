@@ -1,0 +1,11 @@
+{
+  "id": "veilping",
+  "name": "VeilPing",
+  "version": "${version}",
+  "authors": ["${author}"],
+  "description": "${description}",
+  "main": "com.noctiro.veilping.platform.VelocityEntrypoint",
+  "dependencies": [
+    { "id": "packetevents" }
+  ]
+}
