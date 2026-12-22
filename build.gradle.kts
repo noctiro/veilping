@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.noctiro"
-version = "0.1.0"
+version = "0.2.0"
 
 repositories {
     // Pin the legacy API to an immutable timestamp instead of a moving snapshot.

@@ -2,5 +2,6 @@ name: VeilPing
 main: com.noctiro.veilping.VeilPing
 version: '${version}'
 api-version: '1.13'
+folia-supported: true
 depend: [packetevents]
 description: Masks exact ping values in the player list to reduce the risk of latency-based geolocation attacks.

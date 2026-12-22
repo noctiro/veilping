@@ -14,7 +14,7 @@ VeilPing applies [**data minimization**][minimization] by disclosing only the si
 
 ## Requirements
 
-- A Bukkit-compatible server running Minecraft 1.8.8 or later.
+- A Bukkit-compatible server running Minecraft 1.8.8 or later, including Spigot, Paper, Purpur, and Folia.
 - PacketEvents 2.x for Spigot with support for your Minecraft version.
 - A Java runtime supported by both the server and PacketEvents.
 
