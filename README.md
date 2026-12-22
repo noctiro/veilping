@@ -4,9 +4,9 @@
 [![GitHub downloads](https://img.shields.io/github/downloads/noctiro/veilping/total?label=GitHub%20downloads)](https://github.com/noctiro/veilping/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-[![Download on Modrinth](https://img.shields.io/badge/Modrinth-15803D?logo=modrinth&logoColor=white)](https://modrinth.com/plugin/veilping)
-[![Download on Hangar](https://img.shields.io/badge/Hangar-2563EB?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xIDEwIDIzIDEgMTUgMjMgMTAgMTQgMjAgNCA4IDEyWiIvPjwvc3ZnPg%3D%3D)](https://hangar.papermc.io/noctiro/veilping)
-[![Download on SpigotMC](https://img.shields.io/badge/SpigotMC-B45309?logo=spigotmc&logoColor=white)](https://www.spigotmc.org/resources/veilping.141817/)
+[![Download on Modrinth](https://img.shields.io/badge/Modrinth-15803D?logo=modrinth&logoColor=white)](https://modrinth.com/plugin/veilping) <!-- [![Modrinth downloads](https://img.shields.io/modrinth/dt/veilping?label=Modrinth&color=15803D&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/veilping) -->
+[![Hangar downloads](https://img.shields.io/hangar/dt/veilping?label=Hangar&color=2563EB&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xIDEwIDIzIDEgMTUgMjMgMTAgMTQgMjAgNCA4IDEyWiIvPjwvc3ZnPg%3D%3D)](https://hangar.papermc.io/noctiro/veilping)
+[![SpigotMC downloads](https://img.shields.io/spiget/downloads/141817?label=SpigotMC&color=B45309&logo=spigotmc&logoColor=white)](https://www.spigotmc.org/resources/veilping.141817/)
 [![Download on GitHub Releases](https://img.shields.io/badge/GitHub%20Releases-24292F?logo=github&logoColor=white)](https://github.com/noctiro/veilping/releases/latest)
 
 VeilPing masks exact ping values in Minecraft's player list to reduce the risk of latency-based geolocation attacks. By default, it preserves vanilla ping bars and sends each player's exact ping only to that player.
