@@ -1,0 +1,12 @@
+name: VeilPing
+main: com.noctiro.veilping.VeilPing
+version: '${version}'
+api-version: '1.19'
+description: Limit latency disclosure in the Minecraft player list.
+
+dependencies:
+  server:
+    packetevents:
+      load: BEFORE
+      required: true
+      join-classpath: true
