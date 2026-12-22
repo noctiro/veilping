@@ -4,7 +4,6 @@ plugins {
 
 group = "com.noctiro"
 version = "0.3.0"
-val pluginAuthor = "noctiro"
 description = "Masks exact ping values in Minecraft's player list to reduce the risk of latency-based geolocation attacks."
 
 repositories {
@@ -43,17 +42,18 @@ repositories {
 }
 
 dependencies {
-    compileOnly("org.spigotmc:spigot-api:1.8.8-R0.1-20160221.082514-43")
-    compileOnly("net.fabricmc:fabric-loader:0.16.14")
-    compileOnly("org.spongepowered:spongeapi:12.0.0")
-    compileOnly("org.spongepowered:plugin-spi:0.4.0")
-    compileOnly("net.kyori:adventure-api:4.26.1") // Sponge's Server extends ForwardingAudience.
+    compileOnly("com.github.retrooper:packetevents-api:2.14.0")
+    compileOnly("com.google.inject:guice:5.1.0")
 
+    compileOnly("org.spigotmc:spigot-api:1.8.8-R0.1-20160221.082514-43")
     compileOnly("net.md-5:bungeecord-api:1.21-R0.1")
     compileOnly("com.velocitypowered:velocity-api:3.4.0-20260121.190037-118")
 
-    compileOnly("com.google.inject:guice:5.1.0")
-    compileOnly("com.github.retrooper:packetevents-api:2.14.0")
+    compileOnly("net.fabricmc:fabric-loader:0.16.14")
+
+    compileOnly("org.spongepowered:spongeapi:12.0.0")
+    compileOnly("org.spongepowered:plugin-spi:0.4.0")
+    compileOnly("net.kyori:adventure-api:4.26.1") // Sponge's Server extends ForwardingAudience.
 }
 
 tasks.compileJava {
@@ -62,28 +62,55 @@ tasks.compileJava {
     options.compilerArgs.add("-Xlint:-options") // Java 8 is intentional for legacy servers.
 }
 
+enum class Platform(vararg descriptors: String) {
+    Bukkit("plugin.yml", "paper-plugin.yml"),
+    BungeeCord("bungee.yml"),
+    Velocity("velocity-plugin.json"),
+    Fabric("fabric.mod.json"),
+    Sponge("META-INF/sponge_plugins.json");
+
+    val descriptors = descriptors.toList()
+    val entrypointPattern = "com/noctiro/veilping/platform/${name}Entrypoint*.class"
+}
+
 tasks.processResources {
     val metadata = mapOf(
         "version" to project.version.toString(),
-        "author" to pluginAuthor,
+        "author" to "noctiro",
         "description" to requireNotNull(project.description)
     )
-    val descriptors = listOf(
-        "plugin.yml",
-        "paper-plugin.yml",
-        "fabric.mod.json",
-        "META-INF/sponge_plugins.json",
-        "bungee.yml",
-        "velocity-plugin.json"
-    )
-
     filteringCharset = "UTF-8"
     inputs.properties(metadata)
-    filesMatching(descriptors) {
+    filesMatching(Platform.entries.flatMap { it.descriptors }) {
         expand(metadata)
     }
 }
 
-tasks.jar {
+fun Jar.packageFor(classifier: String, vararg platforms: Platform) {
+    archiveClassifier.set(classifier)
     from("LICENSE") { into("META-INF") }
+
+    for (platform in Platform.entries - platforms) {
+        exclude(platform.descriptors)
+        exclude(platform.entrypointPattern)
+    }
+}
+
+fun registerPlatformJar(platform: Platform): TaskProvider<Jar> {
+    val classifier = platform.name.lowercase()
+    return tasks.register<Jar>("${classifier}Jar") {
+        from(sourceSets.main.get().output)
+        packageFor(classifier, platform)
+    }
+}
+
+tasks.jar {
+    packageFor("plugin", Platform.Bukkit, Platform.BungeeCord, Platform.Velocity)
+}
+
+val fabricJar = registerPlatformJar(Platform.Fabric)
+val spongeJar = registerPlatformJar(Platform.Sponge)
+
+tasks.assemble {
+    dependsOn(fabricJar, spongeJar)
 }

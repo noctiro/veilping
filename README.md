@@ -14,29 +14,36 @@ VeilPing applies [**data minimization**][minimization] by disclosing only the si
 
 ## Requirements
 
-The same VeilPing JAR works on all supported platforms. Use the latest [PacketEvents 2.x release](https://modrinth.com/plugin/packetevents/versions) compatible with your platform and Minecraft version.
+Use the latest [PacketEvents 2.x](https://modrinth.com/plugin/packetevents/versions) release compatible with your platform and Minecraft version.
 
-| Platform | PacketEvents build | Install directory | Configuration directory |
-|---|---|---|---|
-| Bukkit 1.8.8+, Spigot, Paper, Purpur, Folia | Spigot | `plugins/` | `plugins/VeilPing/` |
-| Fabric dedicated server (Minecraft 1.21+, Loader 0.15.11+) | Fabric 2.9.0+ | `mods/` | `config/veilping/` |
-| [Sponge](https://docs.spongepowered.org/stable/en/server/quickstart.html) (Minecraft 1.21+, SpongeAPI 12+) | Sponge 2.9.0+ | `plugins/` | `config/veilping/` |
-| BungeeCord, Waterfall | BungeeCord | `plugins/` | `plugins/VeilPing/` |
-| Velocity | Velocity | `plugins/` | `plugins/veilping/` |
+| Platform | VeilPing JAR suffix | PacketEvents build |
+|---|---|---|
+| Bukkit 1.8.8+, Spigot, Paper, Purpur, Folia | `-plugin.jar` | Spigot |
+| BungeeCord, Waterfall | `-plugin.jar` | BungeeCord |
+| Velocity | `-plugin.jar` | Velocity |
+| Fabric dedicated server<br>Minecraft 1.21+, Fabric Loader 0.15.11+, Java 21+ | `-fabric.jar` | Fabric 2.9.0+ |
+| [Sponge](https://docs.spongepowered.org/stable/en/server/quickstart.html)<br>Minecraft 1.21+, SpongeAPI 12+ | `-sponge.jar` | Sponge 2.9.0+ |
 
 ## Installation
 
 On a proxy network, install VeilPing only on public-facing proxies. Direct connections to backend servers bypass the filter.
 
-1. Copy the VeilPing and PacketEvents JARs to your platform's install directory.
-2. Disable other features that change ping values in the player list, such as [TAB's `ping-spoof`](https://github.com/NEZNAMY/TAB/wiki/Feature-guide%3A-Ping-Spoof).
-3. Restart the server or proxy.
+1. Download the [VeilPing](https://github.com/noctiro/veilping/releases) and PacketEvents builds listed for your platform.
+2. Place both JARs in `mods/` on Fabric or `plugins/` on all other platforms.
+3. Disable other features that change ping values in the player list, such as [TAB's `ping-spoof`](https://github.com/NEZNAMY/TAB/wiki/Feature-guide%3A-Ping-Spoof).
+4. Restart the server or proxy.
 
 No client-side modifications are required.
 
 ## Configuration
 
-On first start, VeilPing creates `config.properties` with these defaults.
+| Platform | Configuration file |
+|---|---|
+| Bukkit-based servers, BungeeCord, Waterfall | `plugins/VeilPing/config.properties` |
+| Velocity | `plugins/veilping/config.properties` |
+| Fabric, Sponge | `config/veilping/config.properties` |
+
+VeilPing creates the file on first start with these defaults.
 
 ```properties
 mode=randomized
@@ -122,7 +129,7 @@ Run the Gradle wrapper with JDK 21.
 ./gradlew build
 ```
 
-On Windows, run `gradlew.bat build`. The build produces a single JAR in `build/libs/` targeting Java 8 bytecode for all supported platforms.
+On Windows, run `gradlew.bat build`. Gradle writes three JARs to `build/libs/` with the suffixes `-plugin.jar`, `-fabric.jar`, and `-sponge.jar`. All three target Java 8 bytecode.
 
 ## References
 
